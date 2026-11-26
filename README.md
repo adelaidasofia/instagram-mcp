@@ -63,7 +63,7 @@ Or skip the env vars and call `add_account` at runtime (token goes to your OS ke
 
 **Profile & media** — `get_profile`, `list_media`, `get_media`
 
-**Insights** — `get_account_insights` (reach, impressions, profile views, follower count), `get_media_insights` (per-post reach, saves, shares, interactions), `get_audience_insights` (follower demographics: age, gender, country, city)
+**Insights** — `get_account_insights` (reach, views, profile views, follower count), `get_media_insights` (per-post reach, saves, shares, interactions), `get_audience_insights` (follower demographics: age, gender, country, city)
 
 **Publishing** — `publish_image`, `publish_video`, `publish_reel`, `publish_carousel` (2–10 images), `publish_story`, `publishing_limit` (remaining 24h quota). Video/reel containers process asynchronously; the server polls to completion before publishing.
 

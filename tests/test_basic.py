@@ -341,6 +341,13 @@ def test_account_insights_defaults_drop_impressions(monkeypatch):
     assert "metric_type" not in calls[-1]  # optional: not sent unless asked for
 
 
+def test_media_insights_defaults_avoid_removed_metrics():
+    # Graph v22.0 removed these from media insights on every version since 2025-04-21.
+    from instagram_mcp import server
+    removed = {"impressions", "plays", "clips_replays_count", "ig_reels_aggregated_all_plays_count"}
+    assert not removed & set(server.DEFAULT_MEDIA_METRICS.split(","))
+
+
 def test_account_insights_sends_metric_type(monkeypatch):
     monkeypatch.setenv("INSTAGRAM_MCP_ACCESS_TOKEN", "EAAtoken")
     monkeypatch.setenv("INSTAGRAM_MCP_IG_USER_ID", "17841400000000000")
