@@ -7,6 +7,7 @@ All notable changes to instagram-mcp are documented here. Format follows
 
 ### Fixed
 - `get_account_insights` no longer fails with default arguments: dropped `impressions` (rejected by the account insights endpoint since Graph v21.0) from the default metrics, which are now `reach,follower_count`, and added an optional `metric_type` parameter (`total_value` | `time_series`) required by newer metrics such as `views`, `accounts_engaged`, `total_interactions` and `profile_views`.
+- Docs: `get_media_insights` no longer suggests the removed `plays` metric (deprecated in Graph v22.0 and rejected on all versions since 2025-04-21); it now points to `views`. The README no longer lists `impressions` for `get_account_insights`.
 
 ## [0.1.2] — 2026-06-17
 

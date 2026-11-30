@@ -305,7 +305,9 @@ def get_media_insights(media_id: str, account: str | None = None, *, metrics: st
     """Per-post analytics (reach, saves, likes, comments, shares, total interactions).
 
     metrics override is comma-separated; defaults suit feed posts. Reels/stories expose
-    different metrics (e.g. plays, navigation) — pass them explicitly if needed.
+    different metrics (e.g. views, navigation) — pass them explicitly if needed.
+    "plays" and "impressions" were removed from media insights (Graph v22.0, all
+    versions since 2025-04-21); use "views" instead.
     """
     def _impl() -> dict[str, Any]:
         client, acct = auth.client_for(account)
