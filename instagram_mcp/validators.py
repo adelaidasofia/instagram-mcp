@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import unicodedata
 from typing import Any
 from urllib.parse import urlparse
 
@@ -22,7 +23,6 @@ HASHTAG_MAX_LEN = 100
 
 _GRAPH_ID_RE = re.compile(r"^[0-9A-Za-z_]{1,64}$")
 _NUMERIC_ID_RE = re.compile(r"^[0-9]{1,32}$")
-_HASHTAG_RE = re.compile(r"^[0-9A-Za-z_]{1,100}$")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{0,62}[a-z0-9]$")
 _ACCOUNT_LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-.]{0,62}$")
 
@@ -68,13 +68,27 @@ def validate_caption(value: str | None, *, field: str = "caption") -> str | None
     return value
 
 
+def _is_hashtag_char(c: str) -> bool:
+    """Letters, combining marks and digits in any script, plus underscore.
+
+    Instagram hashtags are not ASCII-only (#kıbrıs, #москва, #東京, #भारत), so the
+    check is by Unicode category instead of [0-9A-Za-z_]. Combining marks (M*) are
+    needed for scripts such as Devanagari or Thai, whose vowel signs are not
+    alphanumeric on their own. Punctuation, symbols, emoji and whitespace stay
+    rejected.
+    """
+    return c == "_" or unicodedata.category(c)[0] in ("L", "M", "N")
+
+
 def validate_hashtag(value: str, *, field: str = "hashtag") -> str:
-    """A hashtag query: leading '#' optional, alphanumeric/underscore, <=100 chars."""
+    """A hashtag query: leading '#' optional, letters/digits/underscore in any script, <=100 chars."""
     if value is None or not isinstance(value, str):
         raise ValidationError(f"{field} must be a string")
-    v = value.strip().lstrip("#")
-    if not _HASHTAG_RE.match(v):
-        raise ValidationError(f"{field} must be alphanumeric/underscore, <=100 chars, no spaces (got {truncate(v, 40)!r})")
+    v = unicodedata.normalize("NFC", value.strip().lstrip("#"))
+    if not (1 <= len(v) <= HASHTAG_MAX_LEN) or not all(_is_hashtag_char(c) for c in v):
+        raise ValidationError(
+            f"{field} must be letters/digits/underscore (any script), <=100 chars, no spaces (got {truncate(v, 40)!r})"
+        )
     return v
 
 

@@ -85,6 +85,25 @@ def test_validate_hashtag():
         V.validate_hashtag("two words")
 
 
+@pytest.mark.parametrize("tag", ["kıbrıs", "#gazimağusa", "москва", "東京", "भारत", "café_2026"])
+def test_validate_hashtag_accepts_non_ascii(tag):
+    from instagram_mcp import validators as V
+    assert V.validate_hashtag(tag) == tag.lstrip("#")
+
+
+def test_validate_hashtag_normalizes_to_nfc():
+    from instagram_mcp import validators as V
+    # "café" with a decomposed accent (e + U+0301) becomes the composed form.
+    assert V.validate_hashtag("cafe\u0301") == "caf\u00e9"
+
+
+@pytest.mark.parametrize("tag", ["", "#", "a-b", "tag!", "emoji\U0001F600", "x" * 101, "new\nline"])
+def test_validate_hashtag_rejects_invalid(tag):
+    from instagram_mcp import validators as V
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag(tag)
+
+
 def test_validate_username():
     from instagram_mcp import validators as V
     assert V.validate_username("@example.user") == "example.user"
