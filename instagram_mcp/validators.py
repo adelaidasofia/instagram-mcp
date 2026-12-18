@@ -76,12 +76,13 @@ _HASHTAG_CATEGORIES = frozenset({"Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Nd"}
 
 # Invisible code points that still fall in an accepted category (Mn or Lo) but are not
 # part of a visible word: variation selectors, combining grapheme joiner, Mongolian free
-# variation selectors and vowel separator, and the Hangul fillers.
+# variation selectors and vowel separator, the Khmer inherent vowels and the Hangul fillers.
 _HASHTAG_INVISIBLE_RANGES = (
     (0xFE00, 0xFE0F),
     (0xE0100, 0xE01EF),
     (0x034F, 0x034F),
     (0x180B, 0x180F),
+    (0x17B4, 0x17B5),
     (0x115F, 0x1160),
     (0x3164, 0x3164),
     (0xFFA0, 0xFFA0),

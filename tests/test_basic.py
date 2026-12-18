@@ -91,6 +91,15 @@ def test_validate_hashtag_accepts_non_ascii(tag):
     assert V.validate_hashtag(tag) == tag.lstrip("#")
 
 
+def test_validate_hashtag_length_limit_is_100_after_nfc():
+    from instagram_mcp import validators as V
+    assert V.validate_hashtag("x" * 100) == "x" * 100
+    # 100 decomposed accents are 200 code points but 100 after NFC, so they fit.
+    assert V.validate_hashtag("e\u0301" * 100) == "\u00e9" * 100
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag("\u00e9" * 101)
+
+
 def test_validate_hashtag_normalizes_to_nfc():
     from instagram_mcp import validators as V
     # "café" with a decomposed accent (e + U+0301) becomes the composed form.
@@ -108,6 +117,9 @@ def test_validate_hashtag_rejects_invalid(tag):
     "tag",
     [
         "1\ufe0f\u20e3",      # keycap emoji: variation selector + enclosing mark
+        "a\u20e3",             # enclosing mark (Me) on its own
+        "a\u17b4",             # Khmer inherent vowel (invisible, Mn)
+        "a\u180b",             # Mongolian free variation selector (invisible, Mn)
         "\u3164",              # Hangul filler on its own (invisible)
         "\u0301abc",           # starts with a combining mark
         "tag\ufe0fname",       # variation selector inside the tag
