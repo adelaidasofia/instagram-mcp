@@ -7,7 +7,8 @@ All notable changes to instagram-mcp are documented here. Format follows
 
 ### Fixed
 - `get_account_insights` no longer fails with default arguments: dropped `impressions` (rejected by the account insights endpoint since Graph v21.0) from the default metrics, which are now `reach,follower_count`, and added an optional `metric_type` parameter (`total_value` | `time_series`) required by newer metrics such as `views`, `accounts_engaged`, `total_interactions` and `profile_views`.
-- `search_hashtag` no longer rejects non-ASCII hashtags such as `#kıbrıs`, `#москва` or `#東京`: the hashtag validator now accepts letters, combining marks and digits in any script plus underscore (NFC-normalized), instead of `[0-9A-Za-z_]` only. Spaces, punctuation, symbols and emoji are still rejected.
+- Docs: `get_media_insights` no longer suggests the removed `plays` metric (deprecated in Graph v22.0 and rejected on all versions since 2025-04-21); it now points to `views`. The README no longer lists `impressions` for `get_account_insights`.
+- `search_hashtag` no longer rejects non-ASCII hashtags such as `#kıbrıs`, `#москва` or `#東京`: the hashtag validator now accepts letters, combining marks and digits in any script plus underscore (NFC-normalized), instead of `[0-9A-Za-z_]` only. Spaces, punctuation, symbols, emoji, enclosing marks, other or letter numbers, invisible code points (variation selectors, Hangul fillers, zero-width joiners) and tags that start with a combining mark are still rejected.
 
 ## [0.1.2] — 2026-06-17
 

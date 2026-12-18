@@ -104,6 +104,26 @@ def test_validate_hashtag_rejects_invalid(tag):
         V.validate_hashtag(tag)
 
 
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "1\ufe0f\u20e3",      # keycap emoji: variation selector + enclosing mark
+        "\u3164",              # Hangul filler on its own (invisible)
+        "\u0301abc",           # starts with a combining mark
+        "tag\ufe0fname",       # variation selector inside the tag
+        "tag\U000e0100",       # variation selector supplement
+        "a\u034fb",            # combining grapheme joiner
+        "a\u200cb",            # zero-width non-joiner (Cf)
+        "x\u00b2",             # superscript two (No)
+        "\u2167",              # Roman numeral eight (Nl)
+    ],
+)
+def test_validate_hashtag_rejects_non_word_characters(tag):
+    from instagram_mcp import validators as V
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag(tag)
+
+
 def test_validate_username():
     from instagram_mcp import validators as V
     assert V.validate_username("@example.user") == "example.user"
@@ -358,6 +378,13 @@ def test_account_insights_defaults_drop_impressions(monkeypatch):
     assert res["ok"] is True
     assert calls[-1]["metric"] == server.DEFAULT_ACCOUNT_METRICS
     assert "metric_type" not in calls[-1]  # optional: not sent unless asked for
+
+
+def test_media_insights_defaults_avoid_removed_metrics():
+    # Graph v22.0 removed these from media insights on every version since 2025-04-21.
+    from instagram_mcp import server
+    removed = {"impressions", "plays", "clips_replays_count", "ig_reels_aggregated_all_plays_count"}
+    assert not removed & set(server.DEFAULT_MEDIA_METRICS.split(","))
 
 
 def test_account_insights_sends_metric_type(monkeypatch):

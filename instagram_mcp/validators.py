@@ -68,24 +68,60 @@ def validate_caption(value: str | None, *, field: str = "caption") -> str | None
     return value
 
 
+# Unicode categories accepted in a hashtag: letters (Lu, Ll, Lt, Lm, Lo), non-spacing and
+# spacing combining marks (Mn, Mc) and decimal digits (Nd). Enclosing marks (Me) and
+# non-decimal numbers (No, Nl) are left out, so keycaps, circled digits, superscripts,
+# fractions and Roman numerals are rejected.
+_HASHTAG_CATEGORIES = frozenset({"Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Nd"})
+
+# Invisible code points that still fall in an accepted category (Mn or Lo) but are not
+# part of a visible word: variation selectors, combining grapheme joiner, Mongolian free
+# variation selectors and vowel separator, and the Hangul fillers.
+_HASHTAG_INVISIBLE_RANGES = (
+    (0xFE00, 0xFE0F),
+    (0xE0100, 0xE01EF),
+    (0x034F, 0x034F),
+    (0x180B, 0x180F),
+    (0x115F, 0x1160),
+    (0x3164, 0x3164),
+    (0xFFA0, 0xFFA0),
+)
+
+
 def _is_hashtag_char(c: str) -> bool:
-    """Letters, combining marks and digits in any script, plus underscore.
+    """Letters, combining marks and decimal digits in any script, plus underscore.
 
     Instagram hashtags are not ASCII-only (#kıbrıs, #москва, #東京, #भारत), so the
-    check is by Unicode category instead of [0-9A-Za-z_]. Combining marks (M*) are
+    check is by Unicode category instead of [0-9A-Za-z_]. Combining marks (Mn, Mc) are
     needed for scripts such as Devanagari or Thai, whose vowel signs are not
-    alphanumeric on their own. Punctuation, symbols, emoji and whitespace stay
-    rejected.
+    alphanumeric on their own. Punctuation, symbols, emoji, enclosing marks, other or
+    letter numbers, whitespace and the invisible code points listed above stay rejected.
+
+    ZWJ and ZWNJ (category Cf) are rejected on purpose. ZWNJ is used inside words in
+    some languages (Persian, for example), but a tag that differs from another one only
+    by an invisible character is most likely a spoof.
     """
-    return c == "_" or unicodedata.category(c)[0] in ("L", "M", "N")
+    if c == "_":
+        return True
+    if unicodedata.category(c) not in _HASHTAG_CATEGORIES:
+        return False
+    cp = ord(c)
+    return not any(lo <= cp <= hi for lo, hi in _HASHTAG_INVISIBLE_RANGES)
 
 
 def validate_hashtag(value: str, *, field: str = "hashtag") -> str:
-    """A hashtag query: leading '#' optional, letters/digits/underscore in any script, <=100 chars."""
+    """A hashtag query: leading '#' optional, letters/digits/underscore in any script, <=100 chars.
+
+    The first character must not be a combining mark (M*), which has nothing to attach to.
+    """
     if value is None or not isinstance(value, str):
         raise ValidationError(f"{field} must be a string")
     v = unicodedata.normalize("NFC", value.strip().lstrip("#"))
-    if not (1 <= len(v) <= HASHTAG_MAX_LEN) or not all(_is_hashtag_char(c) for c in v):
+    if (
+        not (1 <= len(v) <= HASHTAG_MAX_LEN)
+        or unicodedata.category(v[0]).startswith("M")
+        or not all(_is_hashtag_char(c) for c in v)
+    ):
         raise ValidationError(
             f"{field} must be letters/digits/underscore (any script), <=100 chars, no spaces (got {truncate(v, 40)!r})"
         )
