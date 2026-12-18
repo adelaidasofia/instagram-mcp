@@ -85,6 +85,57 @@ def test_validate_hashtag():
         V.validate_hashtag("two words")
 
 
+@pytest.mark.parametrize("tag", ["kıbrıs", "#gazimağusa", "москва", "東京", "भारत", "café_2026"])
+def test_validate_hashtag_accepts_non_ascii(tag):
+    from instagram_mcp import validators as V
+    assert V.validate_hashtag(tag) == tag.lstrip("#")
+
+
+def test_validate_hashtag_length_limit_is_100_after_nfc():
+    from instagram_mcp import validators as V
+    assert V.validate_hashtag("x" * 100) == "x" * 100
+    # 100 decomposed accents are 200 code points but 100 after NFC, so they fit.
+    assert V.validate_hashtag("e\u0301" * 100) == "\u00e9" * 100
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag("\u00e9" * 101)
+
+
+def test_validate_hashtag_normalizes_to_nfc():
+    from instagram_mcp import validators as V
+    # "café" with a decomposed accent (e + U+0301) becomes the composed form.
+    assert V.validate_hashtag("cafe\u0301") == "caf\u00e9"
+
+
+@pytest.mark.parametrize("tag", ["", "#", "a-b", "tag!", "emoji\U0001F600", "x" * 101, "new\nline"])
+def test_validate_hashtag_rejects_invalid(tag):
+    from instagram_mcp import validators as V
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag(tag)
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "1\ufe0f\u20e3",      # keycap emoji: variation selector + enclosing mark
+        "a\u20e3",             # enclosing mark (Me) on its own
+        "a\u17b4",             # Khmer inherent vowel (invisible, Mn)
+        "a\u180b",             # Mongolian free variation selector (invisible, Mn)
+        "\u3164",              # Hangul filler on its own (invisible)
+        "\u0301abc",           # starts with a combining mark
+        "tag\ufe0fname",       # variation selector inside the tag
+        "tag\U000e0100",       # variation selector supplement
+        "a\u034fb",            # combining grapheme joiner
+        "a\u200cb",            # zero-width non-joiner (Cf)
+        "x\u00b2",             # superscript two (No)
+        "\u2167",              # Roman numeral eight (Nl)
+    ],
+)
+def test_validate_hashtag_rejects_non_word_characters(tag):
+    from instagram_mcp import validators as V
+    with pytest.raises(V.ValidationError):
+        V.validate_hashtag(tag)
+
+
 def test_validate_username():
     from instagram_mcp import validators as V
     assert V.validate_username("@example.user") == "example.user"
